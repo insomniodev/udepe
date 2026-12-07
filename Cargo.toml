@@ -1,30 +1,58 @@
-[package]
-name = "udepe"
+[workspace]
+members = ["crates/*", "tools/*"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-description = "Minimal UDP sender, listener and session-tracking relay"
 publish = false
 
-[features]
-default = ["forward"]
-# `listen --forward`: relay datagrams upstream with per-client sessions.
-forward = []
-
-[dependencies]
+[workspace.dependencies]
 log = "0.4.34"
 mio = { version = "1.2.4", features = ["os-poll", "net"] }
 quinn-udp = { version = "0.6.3", default-features = false }
+signal-hook = { version = "0.4.6", default-features = false, features = ["iterator"] }
 socket2 = "0.6.5"
+udepe-relay = { version = "0.1.0", path = "crates/udepe-relay" }
+udepe-transport = { version = "0.1.0", path = "crates/udepe-transport" }
 
-[lints.rust]
+[workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
 unreachable_pub = "warn"
 
-[lints.clippy]
+[workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 
+[package]
+name = "udepe"
+description = "Minimal UDP sender, listener and session-tracking relay"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["forward"]
+# `listen --forward`: relay datagrams upstream with per-client sessions.
+forward = ["dep:udepe-relay"]
+
+[dependencies]
+log.workspace = true
+signal-hook.workspace = true
+udepe-relay = { workspace = true, optional = true }
+udepe-transport.workspace = true
+
+[lints]
+workspace = true
+
 [profile.release]
-lto = true
-strip = true
+# Thin, not full: with full LTO, GNU addr2line cannot map the addresses of
+# functions inlined across crates back to their source lines.
+lto = "thin"
+# A panic is a bug in the relay's only thread of work: stop at once and let
+# the supervisor restart, instead of unwinding through half-updated state.
+panic = "abort"
+# Enough to turn an address into a source line. dist/release.sh moves it out
+# of the released binary into a file of its own.
+debug = "line-tables-only"

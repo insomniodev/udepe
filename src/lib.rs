@@ -1,22 +1,40 @@
-//! Minimal UDP toolkit: send one datagram, listen and print datagrams, and
-//! optionally relay them upstream with per-client sessions.
+//! The `udepe` command line: send one datagram, listen and print datagrams,
+//! and optionally relay them upstream with per-client sessions.
 //!
-//! Module boundaries:
+//! Sockets and the event loop live in [`udepe_transport`]; sessions and the
+//! relay loop live in `udepe_relay` (feature `forward`). What is here is the
+//! application around them:
 //! - [`cli`] is pure: it turns arguments into a [`cli::Command`] and does no I/O.
-//! - [`udp`] owns socket policy (dual-stack binding, address display).
-//! - [`batch`] is the I/O seam: non-blocking sockets that receive and send
-//!   datagrams in batches. Only it knows which system calls are used.
-//! - [`listen`] is the only module that writes data output; status goes
-//!   through the [`log`] facade, and the binary decides where it ends up.
-//! - `proxy` (feature `forward`) relays datagrams and tracks sessions.
-//!
-//! There is no async runtime. [`listen::Listener`] is a single-threaded
-//! event loop over [`mio`], and everything it drives is plain state that is
-//! never shared between threads.
+//! - [`output`] decides how a datagram is shown.
+//! - [`listen`] runs the listen command and is the only module that writes
+//!   data output; status goes through the [`log`] facade.
+//! - [`diagnostics`] is where the binary sends that status: to stderr,
+//!   without ever waiting for whoever reads it.
+//! - [`stats`] turns counters into the stats line.
+//! - [`control`] carries requests from outside the loop into it: stop, and
+//!   report now.
+//! - `limits` (feature `forward`) checks a relay's session limit against
+//!   what the host lets the process open.
 
-pub mod batch;
+// Code that handles datagrams must not be able to panic on what a peer sends.
+#![cfg_attr(
+    not(test),
+    warn(
+        clippy::indexing_slicing,
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::unreachable,
+        clippy::todo,
+        clippy::unimplemented
+    )
+)]
+
 pub mod cli;
-pub mod listen;
+pub mod control;
+pub mod diagnostics;
 #[cfg(feature = "forward")]
-pub mod proxy;
-pub mod udp;
+pub mod limits;
+pub mod listen;
+pub mod output;
+pub mod stats;

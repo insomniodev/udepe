@@ -1,0 +1,15 @@
+# A project outside the workspace that depends on the udepe libraries and on
+# nothing they are built from.
+[package]
+name = "udepe-consumer"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+udepe-relay = { path = "../../crates/udepe-relay" }
+udepe-transport = { path = "../../crates/udepe-transport" }
+
+# Its own workspace root, so it resolves like any other consumer.
+[workspace]

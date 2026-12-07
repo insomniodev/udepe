@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # rust-toolchain.toml pins the minimum supported Rust version, so every job
+  # that builds also proves that version.
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,cargo-semver-checks
+      - run: ci/check.sh
+      - run: cargo deny --locked check
+      # Compares the libraries' API with the latest release tag, once there
+      # is one.
+      - run: |
+          tag=$(git describe --tags --abbrev=0 2>/dev/null) || exit 0
+          cargo semver-checks --baseline-rev "$tag" -p udepe-transport -p udepe-relay
+
+  # Needs root. Two hosts joined by a link with a set MTU, delay and loss,
+  # once with segmentation offload and once without; then the systemd unit
+  # as shipped: starts, relays, stops.
+  network:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        offload: ["on", "off"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - run: cargo build --release --locked -p udepe -p udepe-bench
+      - run: sudo OFFLOAD=${{ matrix.offload }} ci/netns.sh target/release
+      - run: sudo ci/service.sh target/release

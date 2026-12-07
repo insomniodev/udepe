@@ -1,0 +1,28 @@
+# What `cargo deny check` enforces on the dependency graph: no known
+# vulnerabilities or yanked versions, only the licenses listed here, one
+# version of each crate, and crates.io as the only source.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+allow = ["MIT", "Apache-2.0"]
+
+# The packages of this repository are not published and have no license yet.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+# Packages of this repository depend on each other by path.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
