@@ -31,6 +31,28 @@ target/debug/udepe-bench load 127.0.0.1 9001 --rate 100
 interfaces. Each command accepts `--help`. Existing scripts can still use
 `udepe-echo`, `udepe-load`, and a positional bind address after the port.
 
+## Dashboard
+
+`udepe-tui` runs one local relay trial from a terminal screen: Enter starts
+`udepe-bench echo`, then `udepe listen --forward` in front of it, then
+`udepe-bench load` against the relay. Each waits until the one before says
+where it listens; all bind free ports on 127.0.0.1. Rate, clients and duration
+can be edited between runs.
+
+```bash
+cargo build --workspace
+target/debug/udepe-tui
+```
+
+The screen shows the endpoints in use, the datagrams counted each way, and
+loss, p99 and errors together. Tab switches between the programs' output, the
+command lines they were started with, and the raw report and stats lines.
+When the load ends, fails or is stopped with Esc, and when the dashboard
+quits, every program it started is stopped. `udepe-tui --help` lists the
+keys. The programs are looked up beside `udepe-tui`, then on the search path;
+`--bin-dir` names another directory. `udepe` and `udepe-bench` still run on
+their own, as above.
+
 ## Layout
 
 | Path                     | Role                                                          |
@@ -46,6 +68,7 @@ interfaces. Each command accepts `--help`. Existing scripts can still use
 | `crates/udepe-transport` | Library: socket policy, batched I/O and the event loop        |
 | `crates/udepe-relay`     | Library: session table and relay loop                         |
 | `tools/udepe-bench`      | Load generator and echo upstream for measurements             |
+| `tools/udepe-tui`        | Terminal dashboard for a local echo, relay and load trial     |
 | `examples/consumer`      | An outside project using the two libraries                    |
 | `tests/`                 | End-to-end tests against the built binary                     |
 | `bench/`                 | Baseline measurement, soak and tmux demo scripts              |

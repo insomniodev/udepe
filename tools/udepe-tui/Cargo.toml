@@ -1,0 +1,16 @@
+[package]
+name = "udepe-tui"
+description = "Terminal dashboard for a local udepe relay trial"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+rustix = { version = "1.1.6", features = ["process"] }
+signal-hook.workspace = true
+unicode-width = "0.2.3"
+
+[lints]
+workspace = true
